@@ -1,0 +1,9 @@
+{
+  "name": "campus-town-cloud",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server/index.mjs" },
+  "dependencies": { "pg": "^8.16.3" }
+}
