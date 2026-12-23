@@ -7,17 +7,39 @@ const styles = {
 const style = item => styles[item?.style] ?? Number(item?.style?.split("-").at(-1) || 0) % 10;
 const suits = [0,4,5,1,2,3,4,0,7,6];
 
-export async function loadWardrobe() {
+// Resolve sets and individual pieces through their shared catalog references.
+const collectorArt = new Map();
+export async function loadWardrobe(catalog) {
+  for (const outfit of catalog.filter(item => item.category === 'outfit' && item.tier === 4)) {
+    const index = Number(outfit.id.split('-')[1]) - 61;
+    if (index < 0 || index >= 40) continue;
+    const page = Math.floor(index / 20);
+    const coat = ['coat' + page, index % 20];
+    collectorArt.set(outfit.id, coat);
+    collectorArt.set(outfit.parts.top, coat);
+    collectorArt.set(outfit.parts.hat, ['crown' + page, index % 20]);
+  }
   const manifest = await (await fetch("./art/atlas.json")).json();
   await Promise.all(Object.entries(manifest).map(async ([name, boxes]) => {
     const image = new Image();
     image.src = './art/' + name + '.webp';
     await image.decode();
-    sheets[name] = boxes.map(([x,y,w,h]) => ({image,x,y,w,h}));
+    sheets[name] = boxes.map(([x,y,w,h]) => {
+      if (!name.startsWith('coat') && !name.startsWith('crown')) return {image,x,y,w,h};
+      const tile = document.createElement('canvas');
+      tile.width = w;
+      tile.height = h;
+      tile.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
+      return {image:tile,x:0,y:0,w,h};
+    });
   }));
 }
 
 function sprite(name, index, item) {
+  const custom = collectorArt.get(item?.id);
+  if (custom && (name === 'tops' || name === 'extras')) {
+    return sheets[custom[0]][custom[1]];
+  }
   const source = sheets[name][index];
   const tint = item?.color;
   if (!tint || !item.tier) return source;
@@ -118,9 +140,20 @@ export function drawStudent(ctx, student, gear, options={}) {
   paint(ctx,sprite('legs',offset+pants,bottom),x,hip+length-6,skirt?43:riding?40:32,length);
   paint(ctx,sprite('tops',offset+style(top),top),x+lean*.45,hip+2,48,38);
   const face = Array.from(String(student.id)).reduce((sum,c)=>sum+c.charCodeAt(0),0)%2;
-  const helmet = hat && style(hat)===2;
+  const customHat = collectorArt.has(hat?.id);
+  const helmet = hat && !customHat && style(hat)===2;
   paint(ctx,sprite('heads',(girl?2:0)+face),headX,chin-(helmet?6:0),helmet?52:girl&&face?73:67,helmet?50:64);
-  if (hat) {
+  if (customHat) {
+    const crown = sprite('extras',0,hat);
+    const height = Math.min(48,62*crown.h/crown.w);
+    const width = Math.min(63,height*crown.w/crown.h);
+    // Open arches sit lower over the fringe than solid crowns.
+    const [page, index] = collectorArt.get(hat.id);
+    const overlap = page === 'crown0'
+      ? [28,30,29,27,29,30,29,26,26,29,27,32,28,28,33,30,29,28,31,28]
+      : [31,30,26,27,22,32,30,17,21,29,30,25,27,32,26,31,25,29,31,23];
+    paint(ctx,crown,headX,chin-64+overlap[index],width,height);
+  } else if (hat) {
     const index = style(hat);
     const [width,height,drop] = [[53,26,19],[72,47,17],[87,84,76],[65,32,15],[65,31,21],[62,22,24],[42,29,9],[57,20,27],[55,27,17],[68,37,13]][index];
     paint(ctx,sprite('extras',index,hat),headX,chin-64+drop,width,height);
@@ -162,4 +195,3 @@ export function itemPreview(item, student, lookup) {
   }
   return canvas;
 }
-
