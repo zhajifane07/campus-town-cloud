@@ -113,7 +113,8 @@ export function drawStudent(ctx, student, gear, options={}) {
     ctx.restore();
   }
   const skirt = girl && [0,1,3,6,7,8].includes(pants);
-  const length = riding ? 17 : [3,5,6,7,8].includes(pants)&&!skirt ? 29 : 20;
+  const hemLengths = girl ? [20,22,18,21,19,29,23,22,28,18] : [19,18,19,29,26,29,29,29,29,19];
+  const length = riding ? (skirt ? 19 : 17) : hemLengths[pants];
   paint(ctx,sprite('legs',offset+pants,bottom),x,hip+length-6,skirt?43:riding?40:32,length);
   paint(ctx,sprite('tops',offset+style(top),top),x+lean*.45,hip+2,48,38);
   const face = Array.from(String(student.id)).reduce((sum,c)=>sum+c.charCodeAt(0),0)%2;
@@ -133,7 +134,7 @@ export function drawStudent(ctx, student, gear, options={}) {
   ctx.restore();
 }
 
-export function itemPreview(item, student) {
+export function itemPreview(item, student, lookup) {
   const index = style(item);
   const offset = (item.gender==='girl'||item.gender==='all'&&student?.gender==='girl')?10:0;
   const parts = {hat:['extras',index],shoes:['extras',index+10],accessory:['props',index],
@@ -148,7 +149,12 @@ export function itemPreview(item, student) {
   const ctx=canvas.getContext('2d');
   if (!slot) {
     ctx.translate(96,182);
-    drawStudent(ctx,{id:student?.id||'1',gender:item.gender},{outfit:item},{scale:134,walking:false});
+    const gear = {outfit:item};
+    for (const [slot,id] of Object.entries(item.parts || {})) {
+      gear[slot] = lookup(id);
+    }
+    const size = gear.hat || gear.mount ? 99 : 134;
+    drawStudent(ctx,{id:student?.id||'1',gender:item.gender},gear,{scale:size,walking:false});
   } else {
     const art=sprite(...slot,item);
     const ratio=162/Math.max(art.w,art.h);
