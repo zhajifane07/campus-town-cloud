@@ -9,35 +9,40 @@ const suits = [0,4,5,1,2,3,4,0,7,6];
 
 // Resolve sets and individual pieces through their shared catalog references.
 const collectorArt = new Map();
+const setBottoms = new Map();
+const layers = {top:'coat', bottom:'hem', hat:'crown', shoes:'boot', wings:'plume', mount:'ride'};
 export async function loadWardrobe(catalog) {
   for (const outfit of catalog.filter(item => item.category === 'outfit' && item.tier === 4)) {
     const index = Number(outfit.id.split('-')[1]) - 61;
     if (index < 0 || index >= 40) continue;
     const page = Math.floor(index / 20);
-    const coat = ['coat' + page, index % 20];
-    collectorArt.set(outfit.id, coat);
-    collectorArt.set(outfit.parts.top, coat);
-    collectorArt.set(outfit.parts.hat, ['crown' + page, index % 20]);
+    for (const [slot, prefix] of Object.entries(layers)) {
+      const id = outfit.parts[slot];
+      if (id) collectorArt.set(id, [prefix + page, index % 20]);
+    }
+    collectorArt.set(outfit.id, collectorArt.get(outfit.parts.top));
+    setBottoms.set(outfit.id, collectorArt.get(outfit.parts.bottom));
   }
   const manifest = await (await fetch("./art/atlas.json")).json();
   await Promise.all(Object.entries(manifest).map(async ([name, boxes]) => {
     const image = new Image();
     image.src = './art/' + name + '.webp';
     await image.decode();
-    sheets[name] = boxes.map(([x,y,w,h]) => {
-      if (!name.startsWith('coat') && !name.startsWith('crown')) return {image,x,y,w,h};
+    sheets[name] = boxes.map(([x,y,w,h,seat]) => {
+      if (!/\d$/.test(name)) return {image,x,y,w,h};
       const tile = document.createElement('canvas');
       tile.width = w;
       tile.height = h;
       tile.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
-      return {image:tile,x:0,y:0,w,h};
+      return {image:tile,x:0,y:0,w,h,seat};
     });
   }));
 }
 
 function sprite(name, index, item) {
-  const custom = collectorArt.get(item?.id);
-  if (custom && (name === 'tops' || name === 'extras')) {
+  const custom = name === 'legs' && item?.category === 'outfit'
+    ? setBottoms.get(item.id) : collectorArt.get(item?.id);
+  if (custom) {
     return sheets[custom[0]][custom[1]];
   }
   const source = sheets[name][index];
@@ -80,7 +85,9 @@ export function drawStudent(ctx, student, gear, options={}) {
   const top = outfit || gear.top;
   const bottom = gear.bottom || outfit;
   const vehicle = mount ? style(mount) : -1;
-  const [seat,x,stance,foot,lean] = poses[vehicle] || [34,0,9,0,0];
+  const mountArt = mount && sprite('mounts',vehicle,mount);
+  const fitted = mountArt && mountArt.seat;
+  const [seat,x,stance,foot,lean] = fitted || poses[vehicle] || [34,0,9,0,0];
   const swing = walking ? Math.sin(t*6) : 0;
   const hip = -seat;
   const headX = x + lean;
@@ -99,12 +106,12 @@ export function drawStudent(ctx, student, gear, options={}) {
   if (wings) {
     const wing = sprite('mounts',10+style(wings),wings);
     const height = Math.min(74,126*wing.h/wing.w);
-    paint(ctx,wing,x,hip-20+height*.52,128+3*swing,height);
+    paint(ctx,wing,x,hip-24+height*.52,128+3*swing,height);
   }
   if (mount) {
     const heights = [82,77,80,24,46,67,45,57,69,75];
     const widths = [112,98,105,104,115,108,112,108,116,104];
-    paint(ctx,sprite('mounts',vehicle,mount),0,0,widths[vehicle],heights[vehicle]);
+    paint(ctx,mountArt,0,0,fitted?.[5] ?? widths[vehicle],fitted?.[6] ?? heights[vehicle]);
   }
   const pants = bottom?.style in styles ? suits[style(bottom)] : style(bottom);
   const riding = mount && vehicle!==3;
@@ -131,12 +138,16 @@ export function drawStudent(ctx, student, gear, options={}) {
     ctx.translate(ankleX,ankleY);
     ctx.scale(side,1);
     ctx.rotate(riding?-.13:step*.09);
-    paint(ctx,sprite('extras',10+style(shoes),shoes),1,0,16,[12,17,14,8,17,10,15,9,15,10][style(shoes)]);
+    const boot = sprite('extras',10+style(shoes),shoes);
+    const customBoot = collectorArt.has(shoes?.id);
+    const bootHeight = customBoot ? Math.min(17,17*boot.h/boot.w) : [12,17,14,8,17,10,15,9,15,10][style(shoes)];
+    paint(ctx,boot,1,0,customBoot?18:16,bootHeight);
     ctx.restore();
   }
-  const skirt = girl && [0,1,3,6,7,8].includes(pants);
+  const specialHem = collectorArt.has(bottom?.id);
+  const skirt = girl && (specialHem || [0,1,3,6,7,8].includes(pants));
   const hemLengths = girl ? [20,22,18,21,19,29,23,22,28,18] : [19,18,19,29,26,29,29,29,29,19];
-  const length = riding ? (skirt ? 19 : 17) : hemLengths[pants];
+  const length = riding ? (skirt ? 19 : 17) : specialHem ? (girl ? 23 : 20) : hemLengths[pants];
   paint(ctx,sprite('legs',offset+pants,bottom),x,hip+length-6,skirt?43:riding?40:32,length);
   paint(ctx,sprite('tops',offset+style(top),top),x+lean*.45,hip+2,48,38);
   const face = Array.from(String(student.id)).reduce((sum,c)=>sum+c.charCodeAt(0),0)%2;
