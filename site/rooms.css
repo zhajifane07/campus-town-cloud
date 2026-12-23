@@ -58,3 +58,9 @@
 }
 .selection-display:has(.unselected):before{clip-path:inset(0 3% 1% 4%)}
 .town-panel .student-choice.selected{background:var(--team);color:white;box-shadow:0 3px #254449}
+.loading-screen{background:linear-gradient(#153c4933,#123a5370),url(art/sky.webp) center/cover;color:white;font-size:24px;font-weight:800;text-shadow:0 2px 6px #154264}
+.loading-screen:before,.store-status:before{content:"";width:78px;height:78px;display:block;background:url(art/toys.webp) 0% 66.667%/400% 400%;animation:float-school 1.8s ease-in-out infinite}
+.store-status{display:flex;align-items:center;justify-content:center;gap:12px;min-height:220px;color:#15594f;font-weight:700}
+.store-status:before{background-position:33.333% 33.333%}
+@keyframes float-school{50%{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){.loading-screen:before,.store-status:before{animation:none}}

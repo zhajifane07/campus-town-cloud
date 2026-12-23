@@ -11,7 +11,10 @@ const suits = [0,4,5,1,2,3,4,0,7,6];
 const collectorArt = new Map();
 const setBottoms = new Map();
 const layers = {top:'coat', bottom:'hem', hat:'crown', shoes:'boot', wings:'plume', mount:'ride'};
-export async function loadWardrobe(catalog) {
+let manifest;
+const pending = new Map();
+
+export async function loadWardrobe(catalog, students) {
   for (const outfit of catalog.filter(item => item.category === 'outfit' && item.tier === 4)) {
     const index = Number(outfit.id.split('-')[1]) - 61;
     if (index < 0 || index >= 40) continue;
@@ -23,20 +26,51 @@ export async function loadWardrobe(catalog) {
     collectorArt.set(outfit.id, collectorArt.get(outfit.parts.top));
     setBottoms.set(outfit.id, collectorArt.get(outfit.parts.bottom));
   }
-  const manifest = await (await fetch("./art/atlas.json")).json();
-  await Promise.all(Object.entries(manifest).map(async ([name, boxes]) => {
-    const image = new Image();
-    image.src = './art/' + name + '.webp';
-    await image.decode();
-    sheets[name] = boxes.map(([x,y,w,h,seat]) => {
-      if (!/\d$/.test(name)) return {image,x,y,w,h};
-      const tile = document.createElement('canvas');
-      tile.width = w;
-      tile.height = h;
-      tile.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
-      return {image:tile,x:0,y:0,w,h,seat};
-    });
+  manifest = await (await fetch("./art/atlas.json")).json();
+  await prepareStudents(students);
+}
+
+export async function prepareStudents(students) {
+  const names = new Set(['heads','tops','legs','extras']);
+  for (const {equipped} of students) {
+    for (const [slot,id] of Object.entries(equipped || {})) {
+      const special = collectorArt.get(id);
+      if (special) names.add(special[0]);
+      else if (slot === 'mount' || slot === 'wings') names.add('mounts');
+      else if (slot === 'accessory') names.add('props');
+      if (setBottoms.has(id)) names.add(setBottoms.get(id)[0]);
+    }
+  }
+  await loadSheets([...names]);
+}
+
+export function prepareStore() {
+  return loadSheets(Object.keys(manifest));
+}
+
+async function loadSheets(names) {
+  await Promise.all(names.map(name => {
+    if (sheets[name]) return;
+    if (!pending.has(name)) {
+      const task = decodeSheet(name, manifest[name]).finally(() => pending.delete(name));
+      pending.set(name,task);
+    }
+    return pending.get(name);
   }));
+}
+
+async function decodeSheet(name, boxes) {
+  const image = new Image();
+  image.src = './art/' + name + '.webp';
+  await image.decode();
+  sheets[name] = boxes.map(([x,y,w,h,seat]) => {
+    if (!/\d$/.test(name)) return {image,x,y,w,h};
+    const tile = document.createElement('canvas');
+    tile.width = w;
+    tile.height = h;
+    tile.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
+    return {image:tile,x:0,y:0,w,h,seat};
+  });
 }
 
 function sprite(name, index, item) {
