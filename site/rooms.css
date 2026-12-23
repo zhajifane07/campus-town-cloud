@@ -74,3 +74,52 @@
 @keyframes panel-arrive{from{opacity:.3;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes choice-pop{0%{transform:scale(.95)}55%{transform:scale(1.045)}100%{transform:scale(1)}}
 @media(min-width:2200px),(min-height:1400px){.campus-viewport>canvas{filter:none}}
+.campus-viewport>canvas{filter:none}
+/* Summer campus: painted enamel signposts and warm paper surfaces. */
+.campus-hud .town-brand{display:grid;justify-items:start;max-width:none;gap:6px}
+.campus-hud .brand-text{font-size:clamp(15px,1.1vw,21px);letter-spacing:.05em;padding:7px 16px;background:linear-gradient(#287f78,#145a5a);box-shadow:inset 0 0 0 2px #8fd0b767,0 3px #164d4e,0 5px 14px #1f516733;border-radius:14px}
+.campus-hud .class-count{margin:0;background:#fffdf0e8;font-weight:700;color:#224c51;letter-spacing:0}
+.campus-hud :is(.nav-button,.game-entry,.teacher-entry){
+  border:2px solid #fffcf0;
+  background:linear-gradient(150deg,#fffcf2 15%,#fff1d2 82%);
+  box-shadow:inset 0 0 0 1px #ddb276a1,inset 0 -5px #efcc8d66,0 3px #b5814e,0 8px 14px #15416226;
+  color:#37443d;
+}
+.campus-hud .nav-button{border-radius:16px 27px 27px 16px;gap:10px}
+.campus-hud .game-entry{border-radius:24px 24px 16px 16px;background:linear-gradient(180deg,#fffdfa 5%,#fff3d8 82%);font-size:clamp(11px,.84vw,16px);gap:3px}
+.campus-hud .game-entry:before{filter:drop-shadow(0 3px 1px #78421d33)}
+.campus-hud .campus-caption{background:#155759e8;color:#fff8dc;box-shadow:0 3px 9px #1c476826;font-size:clamp(11px,.8vw,15px)}
+.campus-hud .caption-dot{background:#f6ce76}
+.campus-viewport .world-name{font-weight:800;text-shadow:0 1px #ffffff80;box-shadow:0 2px 4px #2832213b}
+.modal-shade .town-panel:not(.game-stage){background:linear-gradient(120deg,#fffcf3 20%,#fff7e7);box-shadow:inset 0 0 0 2px #e4bb7866,0 5px #b5834d,0 22px 60px #132e4255}
+.town-panel .back-button{font-weight:800;color:#26615e;font-size:14px}
+.town-panel .section-title h2{color:#143f46;letter-spacing:.03em}
+.town-panel .section-title p,.town-panel .product-description{color:#52675c}
+.town-panel .selection-side{border:1px solid #a8caba;box-shadow:inset 0 2px #fff}
+.town-panel .selection-side:last-child{border-color:#acc8e0}
+.town-panel .selection-side .side-heading{letter-spacing:.18em}
+.town-panel .student-choice{border-radius:10px;font-weight:700}
+.town-panel .student-choice:disabled{opacity:.46}
+.town-panel .shop-detail{background:linear-gradient(#d8f3ee 0%,#fffdf1 64%);border:1px solid #c3d9c8;box-shadow:inset 0 0 0 3px #fff9}
+.town-panel .shop-avatar{background:radial-gradient(ellipse 45% 9% at 50% 94%,#f6dfae 60%,#dca968 62%,#fff7d8 72%,transparent 74%),radial-gradient(ellipse,#fffdf5,transparent 72%)}
+.town-panel .tab:not(.active){color:#48635c}
+.town-panel .category-tab{font-weight:700;color:#335951;background:#fffdf4;border-color:#d8cfb8}
+.town-panel .category-tab.active{color:#fff;background:#176960;border-color:#125349}
+.town-panel .product-card .product-price{color:#835025;font-weight:700}
+.town-panel .product-card:has(.tier-4) .product-art{background:radial-gradient(ellipse at center,#fffce3,#ffe7ad 62%,#edba73);box-shadow:inset 0 0 0 2px #e4ac5a}
+.town-game{background:linear-gradient(#f0faf2db,#fffbefed),url(art/sky.webp) center/cover}
+.town-game .game-player{--side:#147e73;--deep:#12534f;--light:#dbf3ec;background:linear-gradient(155deg,var(--light),#fffdf4 57%);border:2px solid #fff;box-shadow:0 5px color-mix(in srgb,var(--side) 45%,white),0 12px 20px #193b4921}
+.town-game .game-player:last-child{--side:#3f78b5;--deep:#2a517f;--light:#dcecff}
+.town-game .game-player .schulte-cell{background:#fffefa;color:#233e48;border-color:#d4ddda;box-shadow:0 3px #c7d5d2}
+.town-game .memory-card:not(.is-faceup):not(.is-paired){background:radial-gradient(circle at center,#fff4 0 24%,transparent 25%),repeating-linear-gradient(45deg,#ffffff0d 0 5px,transparent 5px 10px),linear-gradient(145deg,var(--side),var(--deep));box-shadow:inset 0 0 0 3px #ffffff38,0 4px var(--deep);border-color:#fff9db}
+.town-game .logic-option:not(:disabled){color:var(--deep);background:#fffef7;box-shadow:0 4px #cfddda}
+@media(min-width:1100px) and (min-height:700px){
+.campus-hud .main-nav{top:114px;gap:15px}
+.town-panel .category-tab{font-size:13px;padding:9px 13px}
+.town-panel .product-price{font-size:12px}
+}
+@media(max-width:900px){
+.campus-hud .nav-button{gap:4px;padding:6px}
+.campus-hud .game-entry{font-size:10px;border-radius:14px}
+}
+.world-name:after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--leader,0);transform-origin:top;transform:rotate(var(--angle,0rad));background:#fffde7bf;box-shadow:1px 0 #36545260;pointer-events:none}
