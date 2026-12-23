@@ -1,0 +1,15 @@
+.welcome{height:100dvh;overflow:auto;display:grid;place-items:center;background:radial-gradient(ellipse at 15% 115%,#86c65f 0 27%,transparent 27.2%),radial-gradient(ellipse at 95% 125%,#abd875 0 40%,transparent 40.2%),linear-gradient(#83d6fa,#eafffa 80%);color:#214756}
+.welcome article{text-align:center;background:#fffcf0;border:6px solid white;border-radius:38px;padding:clamp(22px,5vw,66px);box-shadow:0 8px #e5d6ac,0 24px 60px #235b7138;max-width:94vw}
+.welcome small{font-size:18px;font-weight:800;color:#227561;letter-spacing:.15em}
+.welcome h1{font-size:clamp(24px,4vw,44px);margin:14px 0 32px}
+.rooms{display:flex;gap:20px}
+.rooms button,.welcome label{display:block;flex:1;padding:26px 12px;border:3px solid white;border-radius:24px;color:white;background:linear-gradient(#29ae91,#117a70);box-shadow:0 6px #155b54,0 10px 14px #26475024;font-size:clamp(21px,3vw,34px);font-weight:900;cursor:pointer}
+.rooms button+button{background:linear-gradient(#5797ef,#395ec4);box-shadow:0 6px #294592,0 10px 14px #26475024}
+.rooms span{display:block;font-size:15px;margin-top:8px}
+.welcome p{margin:28px 0 12px;line-height:1.8}
+.welcome .back{background:none;border:0;color:#346076;text-decoration:underline;padding:12px}
+.welcome label{position:relative;font-size:21px;padding:16px}
+.welcome input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.welcome [role=alert]{color:#a53919}
+.town-brand .brand-text{pointer-events:auto;cursor:pointer;background:#fff9df;border:2px solid white;border-radius:14px;color:#215548;padding:5px 10px;box-shadow:0 3px #c5b78c}
+.rooms button:active,.welcome label:active{transform:translateY(4px)}

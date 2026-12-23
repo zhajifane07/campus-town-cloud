@@ -957,7 +957,7 @@ function run(state, route, b, auth, setAuth, teacherHash2) {
   if (!b) {
     if (route === "/api/bootstrap") return { settings: state.settings, students: state.students.map(publicStudent), catalog: CATALOG, games: GAME_META, slots: SLOT_LABELS, version: state.version, storage: "browser", weatherSeed: Number(chinaDay().replaceAll("-", "")) };
     if (route === "/api/me" && auth?.role === "student") return { student: fullStudent(getStudent(state, auth.id)) };
-    if (auth?.role === "teacher" && route === "/api/teacher/backup") return structuredClone(state);
+    if (auth?.role === "teacher" && route === "/api/teacher/backup") return { ...structuredClone(state), room: window.room };
     if (auth?.role === "teacher" && route === "/api/teacher/state") return { students: state.students.map(fullStudent), settings: state.settings, records: state.records, matches: Object.values(state.matches), version: state.version, storage: "browser" };
     fail("\u8BF7\u5148\u767B\u5F55", 401);
   }
@@ -1135,6 +1135,7 @@ function run(state, route, b, auth, setAuth, teacherHash2) {
     if (route === "/api/teacher/restore") {
       if (b.confirmation !== "\u6062\u590D\u73ED\u7EA7\u6570\u636E") fail("\u8BF7\u8F93\u5165\u6062\u590D\u73ED\u7EA7\u6570\u636E\u786E\u8BA4");
       validateBackup(b.backup);
+      if ((b.backup?.room || "") !== window.room) fail("备份所属班级不匹配，旧版备份请在原班级恢复");
       const imported = structuredClone(b.backup);
       imported.epoch = randomUUID2();
       archive(state, "restore");
@@ -1151,7 +1152,7 @@ function run(state, route, b, auth, setAuth, teacherHash2) {
 // server/local-entry.mjs
 var teacherHash = "4a680582d2decfe3106aacc179e4cbf0:5a660edc9684e6237d156546a00eb5ee5f90606e9da74291af31728c3de16fbe";
 var database = new Promise((resolve, reject) => {
-  const req = indexedDB.open("campus-town-classroom", 1);
+  const req = indexedDB.open("campus-town-classroom" + (window.room ? "-" + window.room : ""), 1);
   req.onupgradeneeded = () => req.result.createObjectStore("class");
   req.onsuccess = () => resolve(req.result);
   req.onerror = () => reject(req.error);
@@ -1163,8 +1164,8 @@ async function localApi(path, body) {
     let result, nextAuth;
     get.onsuccess = () => {
       try {
-        const state = get.result || initialState();
-        let auth = JSON.parse(sessionStorage.getItem("campusLocalAuth") || "null");
+        const state = get.result || classroomState();
+        let auth = JSON.parse(sessionStorage.getItem("campusLocalAuth" + window.room) || "null");
         if (auth?.epoch !== state.epoch || auth?.role === "student" && auth.studentEpoch !== state.students.find((s) => s.id === auth.id)?.epoch) auth = null;
         result = run(state, "/api" + path, body, auth, (v) => nextAuth = v, teacherHash);
         if (body !== void 0 || !get.result) table.put(state, "state");
@@ -1174,7 +1175,7 @@ async function localApi(path, body) {
       }
     };
     tx.oncomplete = () => {
-      if (nextAuth !== void 0) sessionStorage.setItem("campusLocalAuth", JSON.stringify(nextAuth));
+      if (nextAuth !== void 0) sessionStorage.setItem("campusLocalAuth" + window.room, JSON.stringify(nextAuth));
       resolve(result);
     };
     tx.onabort = () => reject(tx.error || Error("\u672C\u5730\u5B58\u6863\u672A\u80FD\u4FDD\u5B58"));
@@ -1189,3 +1190,22 @@ export {
 @noble/hashes/esm/utils.js:
   (*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
 */
+function classroomState() {
+  const state = initialState();
+  if (!window.room) return state;
+  if (!window.roster) throw Error("请重新载入本班名单");
+  const teachers = state.students.slice(-3);
+  state.students = window.roster.map((name, i) =>
+    newStudent(name, i % 2 ? "girl" : "boy", i, window.room + "-" + (i + 1))
+  ).concat(teachers);
+  return state;
+}
+
+export async function hasSave() {
+  const db = await database;
+  return new Promise((resolve, reject) => {
+    const request = db.transaction("class").objectStore("class").count("state");
+    request.onsuccess = () => resolve(request.result > 0);
+    request.onerror = () => reject(request.error);
+  });
+}
