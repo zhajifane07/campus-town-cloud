@@ -64,3 +64,12 @@
 .store-status:before{background-position:33.333% 33.333%}
 @keyframes float-school{50%{transform:translateY(-7px)}}
 @media(prefers-reduced-motion:reduce){.loading-screen:before,.store-status:before{animation:none}}
+@media(prefers-reduced-motion:no-preference){
+  .town-panel:not(.game-stage){animation:panel-arrive .22s cubic-bezier(.22,.85,.32,1)}
+  .selection-side .selected-name .nameplate,.student-choice.selected,.product-card.selected .product-art{animation:choice-pop .24s ease-out}
+  .town-panel .result-card.is-winner{animation:choice-pop .42s ease-out}
+  .campus-hud button,.town-panel :is(.primary,.category-tab,.tab,.student-choice){transition:transform .14s ease-out,background-color .15s}
+  .campus-hud button:active,.town-panel :is(.primary,.category-tab,.tab):active{transform:scale(.96)}
+}
+@keyframes panel-arrive{from{opacity:.3;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes choice-pop{0%{transform:scale(.95)}55%{transform:scale(1.045)}100%{transform:scale(1)}}

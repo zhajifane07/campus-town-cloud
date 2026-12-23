@@ -1,5 +1,6 @@
 const sheets = {};
 const variants = new Map();
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const styles = {
   sailor:0,knit:7,sport:2,pilot:4,detective:3,cape:8,apron:5,
   formal:3,overalls:5,hoodie:2,armor:9,hero:9,pony:8,pig:6
@@ -122,7 +123,9 @@ export function drawStudent(ctx, student, gear, options={}) {
   const mountArt = mount && sprite('mounts',vehicle,mount);
   const fitted = mountArt && mountArt.seat;
   const [seat,x,stance,foot,lean] = fitted || poses[vehicle] || [34,0,9,0,0];
-  const swing = walking ? Math.sin(t*6) : 0;
+  const time = reducedMotion.matches ? 0 : t;
+  const swing = walking ? Math.sin(time*6) : 0;
+  const breath = Math.sin(time*2.5);
   const hip = -seat;
   const headX = x + lean;
   const chin = hip - 29;
@@ -136,11 +139,12 @@ export function drawStudent(ctx, student, gear, options={}) {
     ctx.fill();
   }
   const float = [4,6,7,8].includes(vehicle);
-  ctx.translate(0,float ? Math.sin(t*3)*2-2 : -Math.abs(swing)*1.6);
+  ctx.translate(0,float ? Math.sin(time*3)*2-2 : -Math.abs(swing)*(mount?1.1:2.2));
   if (wings) {
     const wing = sprite('mounts',10+style(wings),wings);
     const height = Math.min(74,126*wing.h/wing.w);
-    paint(ctx,wing,x,hip-24+height*.52,128+3*swing,height);
+    const flutter = Math.sin(time*4.2);
+    paint(ctx,wing,x,hip-24+height*.52+flutter*1.5,128+7*flutter,height-2*flutter);
   }
   if (mount) {
     const heights = [82,77,80,24,46,67,45,57,69,75];
@@ -183,6 +187,8 @@ export function drawStudent(ctx, student, gear, options={}) {
   const hemLengths = girl ? [20,22,18,21,19,29,23,22,28,18] : [19,18,19,29,26,29,29,29,29,19];
   const length = riding ? (skirt ? 19 : 17) : specialHem ? (girl ? 23 : 20) : hemLengths[pants];
   paint(ctx,sprite('legs',offset+pants,bottom),x,hip+length-6,skirt?43:riding?40:32,length);
+  ctx.translate(0,breath*.9);
+  ctx.rotate(swing*.018);
   paint(ctx,sprite('tops',offset+style(top),top),x+lean*.45,hip+2,48,38);
   const face = Array.from(String(student.id)).reduce((sum,c)=>sum+c.charCodeAt(0),0)%2;
   const customHat = collectorArt.has(hat?.id);
@@ -207,7 +213,7 @@ export function drawStudent(ctx, student, gear, options={}) {
     const index = style(accessory);
     const art = sprite('props',index,accessory);
     const width = [24,23,20,23,26,24,26,25,19,24][index];
-    paint(ctx,art,x+27,hip+7+(index===6?Math.sin(t*3)*3:0),width,Math.min(38,width*art.h/art.w));
+    paint(ctx,art,x+27,hip+7+(index===6?Math.sin(time*3)*3:0),width,Math.min(38,width*art.h/art.w));
   }
   ctx.restore();
 }
