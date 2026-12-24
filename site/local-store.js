@@ -734,6 +734,16 @@ function initialState() {
 function publicStudent(s) {
   return { id: s.id, name: s.name, gender: s.gender, isTeacher: ["student-40", "student-41", "student-42"].includes(s.id), needsSetup: s.passwordSet === false, equipped: s.equipped, stats: s.stats };
 }
+function changeGender(s,gender){
+    s.gender = gender;
+    const base = newStudent(s.name, s.gender, 1, s.id);
+    for (const part of base.inventory) if (!s.inventory.includes(part)) s.inventory.push(part);
+    for (const [slot, id] of Object.entries(s.equipped)) {
+      const item = CATALOG.find((x) => x.id === id);
+      if (!item || !["all", s.gender].includes(item.gender)) delete s.equipped[slot];
+    }
+    if (!s.equipped.outfit && !s.equipped.top) s.equipped.outfit = base.equipped.outfit;
+}
 function fullStudent(s) {
   const { passwordHash, epoch, ...visible } = s;
   return visible;
@@ -743,6 +753,7 @@ function getStudent(state, id) {
 }
 function audit(state, type, data) {
   state.records.push({ id: randomUUID(), type, at: (/* @__PURE__ */ new Date()).toISOString(), ...data });
+  delete state.lastEdit;
   state.version++;
 }
 function purchase(state, student, id) {
@@ -940,7 +951,14 @@ function applyGamePerformance(student, game, performance, won) {
 }
 function recomputeStats(student) {
   student.stats = {};
-  for (const h of student.history) applyGamePerformance(student, h.game, h, h.winnerId === student.id);
+  const skip=new Set();
+  for(const game of currencies2){
+    const c=student.corrections?.[game];
+    if(!c) continue;
+    if(c.base) student.stats[game]={...c.base};
+    for(const id of c.ids) skip.add(id);
+  }
+  for (const h of student.history) if(!skip.has(h.matchId)) applyGamePerformance(student, h.game, h, h.winnerId === student.id);
 }
 
 // server/browser-api.mjs
@@ -958,7 +976,7 @@ function run(state, route, b, auth, setAuth, teacherHash2) {
     if (route === "/api/bootstrap") return { settings: state.settings, students: state.students.map(publicStudent), catalog: CATALOG, games: GAME_META, slots: SLOT_LABELS, version: state.version, storage: "browser", weatherSeed: Number(chinaDay().replaceAll("-", "")) };
     if (route === "/api/me" && auth?.role === "student") return { student: fullStudent(getStudent(state, auth.id)) };
     if (auth?.role === "teacher" && route === "/api/teacher/backup") return { ...structuredClone(state), room: window.room };
-    if (auth?.role === "teacher" && route === "/api/teacher/state") return { students: state.students.map(fullStudent), settings: state.settings, records: state.records, matches: Object.values(state.matches), version: state.version, storage: "browser" };
+    if (auth?.role === "teacher" && route === "/api/teacher/state") return { undoId:state.lastEdit?.id, students: state.students.map(x=>({...fullStudent(x),isTeacher:publicStudent(x).isTeacher})), settings: state.settings, records: state.records, matches: Object.values(state.matches), version: state.version, storage: "browser" };
     fail("\u8BF7\u5148\u767B\u5F55", 401);
   }
   const teacher = () => {
@@ -976,14 +994,7 @@ function run(state, route, b, auth, setAuth, teacherHash2) {
     if (b.password !== b.confirm || !["boy", "girl"].includes(b.gender)) fail("\u8BF7\u786E\u8BA4\u6027\u522B\u548C\u5BC6\u7801");
     s.passwordHash = hashPassword(b.password);
     s.passwordSet = true;
-    s.gender = b.gender;
-    const base = newStudent(s.name, s.gender, 0, s.id);
-    for (const part of base.inventory) if (!s.inventory.includes(part)) s.inventory.push(part);
-    for (const [slot, id] of Object.entries(s.equipped)) {
-      const item = CATALOG.find((x) => x.id === id);
-      if (!item || !["all", s.gender].includes(item.gender)) delete s.equipped[slot];
-    }
-    if (!s.equipped.outfit && !s.equipped.top) s.equipped.outfit = base.equipped.outfit;
+    if(s.gender!==b.gender || !s.inventory.length) changeGender(s,b.gender);
     s.epoch = randomUUID2();
     setAuth({ role: "student", id: s.id, epoch: state.epoch, studentEpoch: s.epoch });
     return { student: fullStudent(s) };
@@ -1046,6 +1057,88 @@ function run(state, route, b, auth, setAuth, teacherHash2) {
   }
   if (route.startsWith("/api/teacher/")) {
     teacher();
+    if (route === "/api/teacher/edit") {
+      const s = getStudent(state,b.studentId);
+      if (b.version !== state.version) fail("数据已更新，请重新打开学生账号页",409);
+      if (b.action === "undo") {
+        const u=state.lastEdit;
+        if (!u || u.id!==s.id || u.version!==state.version) fail("无法撤销，请检查最新数据");
+        state.students[state.students.indexOf(s)]={...u.before,epoch:randomUUID2()};
+        for(const id of u.cancelled) if(state.matches[id]) state.matches[id].cancelled=false;
+        audit(state,"undo-edit",{studentId:s.id});
+        return {ok:true};
+      }
+      const before=structuredClone(s), cancelled=[];
+      let note="";
+      switch(b.action){
+        case "profile": {
+          const name=typeof b.name==="string"?b.name.trim():"";
+          if(!name || name.length>30 || /[,，\r\n\t]/.test(name) || !["boy","girl"].includes(b.gender)) fail("请检查姓名和性别");
+          if(state.students.some(x=>x.id!==s.id && x.name===name)) fail("姓名重复，请增加区分标记");
+          s.name=name;
+          if(s.gender!==b.gender) changeGender(s,b.gender);
+          break;
+        }
+        case "password":
+          validatePassword(b.password);
+          s.passwordHash=hashPassword(b.password);
+          s.passwordSet=true;
+          break;
+        case "unlock":
+          s.passwordHash=newStudent(s.name,s.gender).passwordHash;
+          s.passwordSet=false;
+          break;
+        case "wallet":
+          if(typeof b.reason!=="string" || !b.reason.trim() || b.reason.length>100) fail("请填写调整原因");
+          for(const currency of currencies2){
+            const amount=b.wallet?.[currency];
+            if(!Number.isSafeInteger(amount)||amount<0||amount>1e9) fail("余额应为 0 到 10 亿的整数");
+            const delta=amount-s.wallet[currency];
+            if(delta) s.ledger.push({at:new Date().toISOString(),type:"adjust",currency,amount:delta,reason:b.reason.trim()});
+            s.wallet[currency]=amount;
+          }
+          note=b.reason.trim();
+          break;
+        case "stats": {
+          const {game,played,wins,score,time}=b;
+          if(!currencies2.includes(game)||![played,wins,score,time].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=1e9)||wins>played||(!played&&(time||score))||(played&&game==="schulte"&&!time)) fail("检查场次、胜场和纪录，舒尔特用时须大于零");
+          if(played) s.stats[game]={played,wins,best:game==="schulte"?-time:score,bestScore:score,bestTime:time};
+          else delete s.stats[game];
+          s.corrections??={};
+          s.corrections[game]={base:s.stats[game]||null,ids:s.history.filter(h=>h.game===game).map(h=>h.matchId)};
+          note=GAME_META[game].name;
+          break;
+        }
+        case "give":
+        case "take":{
+          const item=getItem(b.itemId);
+          if(!item) fail("商品不存在");
+          note=item.name;
+          if(b.action==="give"){
+            if(!["all",s.gender].includes(item.gender)||s.inventory.includes(item.id)) fail("无法赠送此物品");
+            s.inventory.push(item.id);
+            expandOutfitInventory(s);
+          } else {
+            if(!s.inventory.includes(item.id)) fail("尚未拥有");
+            if(s.inventory.some(id=>Object.values(getItem(id)?.parts||{}).includes(item.id))) fail("请先移除包含该单品的套装");
+            s.inventory=s.inventory.filter(id=>id!==item.id);
+            for(const [slot,id] of Object.entries(s.equipped)) if(id===item.id) delete s.equipped[slot];
+          }
+          break;
+        }
+        case "reset":
+          if(b.confirmation!==s.name) fail("姓名不符");
+          archive(state,"reset",s.id);
+          state.students[state.students.indexOf(s)]=newStudent(s.name,s.gender,state.students.indexOf(s),s.id);
+          for(const m of Object.values(state.matches)) if(m.players.includes(s.id)&&!m.result&&!m.cancelled){cancelled.push(m.id);m.cancelled=true}
+          break;
+        default: fail("未知操作");
+      }
+      s.epoch=randomUUID2();
+      audit(state,"student-edit",{studentId:s.id,action:b.action,note});
+      state.lastEdit={id:s.id,version:state.version,before,cancelled};
+      return {ok:true};
+    }
     if (route === "/api/teacher/roster") {
       if (!Array.isArray(b.students) || b.students.length < 1 || b.students.length > 100) fail("\u540D\u5355\u5E94\u4E3A1\u81F3100\u4EBA");
       const seen = /* @__PURE__ */ new Set();
@@ -1057,7 +1150,7 @@ function run(state, route, b, auth, setAuth, teacherHash2) {
         if (seen.has(s.id)) fail("\u5B66\u751F\u7F16\u53F7\u91CD\u590D");
         seen.add(s.id);
         s.name = x.name.trim();
-        s.gender = x.gender;
+        if(s.gender!==x.gender) changeGender(s,x.gender);
         if (x.password !== void 0) {
           validatePassword(x.password);
           s.passwordHash = hashPassword(x.password);
@@ -1102,7 +1195,7 @@ function run(state, route, b, auth, setAuth, teacherHash2) {
     }
     if (route === "/api/teacher/grant") {
       if (!Number.isSafeInteger(b.amount) || b.amount < 1 || b.amount > 1e4 || !["all", ...currencies2].includes(b.currency) || typeof b.reason !== "string" || !b.reason.trim() || b.reason.length > 200) fail("\u8BF7\u586B\u51991\u81F310000\u7684\u6574\u6570\u3001\u4EE3\u5E01\u79CD\u7C7B\u4E0E\u53D1\u653E\u539F\u56E0");
-      const targets = b.studentId === "all" ? state.students : [getStudent(state, b.studentId)], keys = b.currency === "all" ? currencies2 : [b.currency];
+      const targets = b.studentId === "all" ? state.students.filter(x=>!publicStudent(x).isTeacher) : [getStudent(state, b.studentId)], keys = b.currency === "all" ? currencies2 : [b.currency];
       for (const s of targets) for (const currency of keys) {
         if (s.wallet[currency] + b.amount > 1e9) fail("\u4F59\u989D\u8D85\u8FC7\u4E0A\u9650");
         s.wallet[currency] += b.amount;
@@ -1119,6 +1212,7 @@ function run(state, route, b, auth, setAuth, teacherHash2) {
         const s = state.students.find((x) => x.id === r.studentId);
         if (!s) fail("\u53C2\u8D5B\u8D26\u53F7\u5DF2\u79FB\u9664\uFF0C\u65E0\u6CD5\u5B89\u5168\u64A4\u9500", 409);
         if (!s.history.some((h) => h.matchId === m.id)) fail("\u53C2\u8D5B\u8D26\u53F7\u5DF2\u91CD\u7F6E\uFF0C\u4E0D\u80FD\u4ECE\u65B0\u8D26\u6237\u6263\u56DE\u65E7\u5956\u52B1", 409);
+        if(s.corrections?.[m.game]?.ids.includes(m.id)) fail("这场比赛已计入教师校正，不能重复扣除");
         if (s.wallet[r.currency] < r.amount) fail("\u5956\u52B1\u5DF2\u6D88\u8D39\uFF0C\u4F59\u989D\u4E0D\u8DB3\u4EE5\u64A4\u9500", 409);
       }
       for (const r of m.result.rewards) {
@@ -1167,7 +1261,9 @@ async function localApi(path, body) {
         const state = get.result || classroomState();
         let auth = JSON.parse(sessionStorage.getItem("campusLocalAuth" + window.room) || "null");
         if (auth?.epoch !== state.epoch || auth?.role === "student" && auth.studentEpoch !== state.students.find((s) => s.id === auth.id)?.epoch) auth = null;
+        const priorVersion=state.version;
         result = run(state, "/api" + path, body, auth, (v) => nextAuth = v, teacherHash);
+        if(body!==void 0 && priorVersion===state.version && !["/login","/logout","/teacher/login"].includes(path)) {delete state.lastEdit;state.version++}
         if (body !== void 0 || !get.result) table.put(state, "state");
       } catch (e) {
         tx.abort();

@@ -1,0 +1,41 @@
+.town-panel.teacher-panel{padding:18px 28px;width:min(1300px,98vw);height:96dvh;max-height:96dvh;overflow:auto}
+.teacher-panel>.section-title{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:0 0 8px}
+.teacher-panel>.section-title :is(p,h2){margin:0}
+.teacher-panel>.section-title h2{font-size:26px}
+.teacher-panel>.personal-tabs{margin:0 0 12px;padding:0 0 6px;flex-wrap:wrap}
+.teacher-panel>.teacher-content{min-height:0;overflow:visible}
+.account-desk{height:max(410px,calc(96dvh - 190px));display:grid;grid-template-columns:clamp(210px,24%,300px) 1fr;gap:16px;color:#163e42}
+.account-desk :is(aside,.account-detail){background:#fffef8;border:1px solid #dfd8bf;border-radius:20px;padding:16px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
+.account-desk aside{background:#edf4e9}
+.account-desk :is(input,select,button){border:1px solid #c7d6cc;border-radius:12px;padding:9px 14px;background:white;color:#17474a;font:inherit;min-height:45px;min-width:0}
+.account-desk button{font-weight:700;cursor:pointer}
+.account-desk button:hover{background:#def4e9}
+.account-desk button:is(.current,.save,[aria-pressed=true]){background:#10675f;color:white;border-color:#10675f}
+.account-desk button.erase{background:#aa382c;color:white}
+.account-desk button.undo{margin-left:auto;background:#ffe7ac;color:#68440d}
+.account-list,.account-body{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:6px;touch-action:pan-y}
+.account-list button{width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;text-align:left;overflow-wrap:anywhere}
+.account-list small{font-size:13px;white-space:nowrap;font-weight:500}
+.account-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.account-row strong{font-size:23px;overflow-wrap:anywhere}
+.account-row span{color:#506960}
+.account-row input{flex:1}
+.account-body{border-top:1px solid #e5e3d7;padding-top:12px;flex:1}
+.account-body p{margin:6px 0 12px;color:#47625e;line-height:1.55}
+.account-fields,.account-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:10px 0}
+.account-body label{display:grid;font-weight:600;gap:5px}
+.account-body button.save{margin:6px 0}
+@media(max-width:850px){
+.town-panel.teacher-panel{padding:12px}
+.account-desk{gap:6px;grid-template-columns:170px 1fr;height:65dvh}
+.account-desk :is(aside,.account-detail){padding:8px}
+.account-desk button{padding:7px}
+.account-row{gap:4px}
+}
+@media(max-width:620px){
+.account-desk{display:flex;flex-direction:column;height:auto}
+.account-desk aside{display:grid;grid-template-columns:1fr 1fr}
+.account-list{grid-column:1/-1;height:140px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.account-body{flex:none;overflow:visible}
+.account-fields,.account-items{grid-template-columns:1fr}
+}
