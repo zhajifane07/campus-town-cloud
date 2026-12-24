@@ -57,7 +57,16 @@
 .selection-panel .student-grid{gap:5px}
 }
 .selection-display:has(.unselected):before{clip-path:inset(0 3% 1% 4%)}
-.town-panel .student-choice.selected{background:var(--team);color:white;box-shadow:0 3px #254449}
+.town-panel .student-choice.selected,.town-panel .setup-sex-opt.active{
+  background:var(--team,#116657);
+  border-color:var(--team,#116657);
+  color:#fff;
+  box-shadow:inset 0 0 0 2px #ffffff40,0 3px #254449;
+}
+.town-panel .student-choice:focus-visible,.town-panel .setup-sex-opt:focus-visible{
+  outline:3px solid #bc6009;
+  outline-offset:2px;
+}
 .loading-screen{background:linear-gradient(#153c4933,#123a5370),url(art/sky.webp) center/cover;color:white;font-size:24px;font-weight:800;text-shadow:0 2px 6px #154264}
 .loading-screen:before,.store-status:before{content:"";width:78px;height:78px;display:block;background:url(art/toys.webp) 0% 66.667%/400% 400%;animation:float-school 1.8s ease-in-out infinite}
 .store-status{display:flex;align-items:center;justify-content:center;gap:12px;min-height:220px;color:#15594f;font-weight:700}
@@ -99,7 +108,14 @@
 .town-panel .selection-side:last-child{border-color:#acc8e0}
 .town-panel .selection-side .side-heading{letter-spacing:.18em}
 .town-panel .student-choice{border-radius:10px;font-weight:700}
-.town-panel .student-choice:disabled{opacity:.46}
+.town-panel .student-choice:disabled{
+  opacity:1;
+  background:#e1e6e9;
+  color:#495565;
+  border:1px dashed #83929c;
+  box-shadow:none;
+  text-decoration:line-through;
+}
 .town-panel .shop-detail{background:linear-gradient(#d8f3ee 0%,#fffdf1 64%);border:1px solid #c3d9c8;box-shadow:inset 0 0 0 3px #fff9}
 .town-panel .shop-avatar{background:radial-gradient(ellipse 45% 9% at 50% 94%,#f6dfae 60%,#dca968 62%,#fff7d8 72%,transparent 74%),radial-gradient(ellipse,#fffdf5,transparent 72%)}
 .town-panel .tab:not(.active){color:#48635c}
@@ -194,3 +210,5 @@ body .portrait-badge.framed-face:after{inset:-20%}
 .touch-store .product-art canvas{width:auto!important;height:95%!important;aspect-ratio:1}
 .touch-store .shop-name .nameplate.with-rim:before,.product-art .nameplate.with-rim:before{inset:-13% -8%}
 .touch-store .shop-name .nameplate strong,.product-art .nameplate strong{font-size:inherit}
+.town-panel button.student-choice,.town-panel button.setup-sex-opt{transition:transform .14s ease-out}
+.login-panel .login-form input[hidden]{display:none}.town-panel.login-panel .login-detail .login-name{background:transparent;border:0;box-shadow:none}.login-panel .login-tip{color:#87421e}
